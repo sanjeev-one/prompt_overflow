@@ -57,14 +57,14 @@ export default async function OpengraphImage() {
         </div>
         <div
           style={{
-            marginTop: 32,
-            fontSize: 30,
+            marginTop: 28,
+            fontSize: 29,
             color: "#9fa6ad",
-            maxWidth: 940,
+            maxWidth: 980,
           }}
         >
           The community Q&A site for AI prompts. Browse, vote on, and reuse the
-          exact prompts that build real websites, apps, and games.
+          exact prompts behind real apps, games, and sites.
         </div>
         <div
           style={{
