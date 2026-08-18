@@ -2,8 +2,16 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import QuestionSummary from "@/components/QuestionSummary";
 import type { Question, Tag } from "@/lib/types";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "All Prompts",
+  description:
+    "Browse every AI prompt shared on Prompt Overflow. Sort by newest, most active, top-voted, or unanswered to find proven prompts for building websites, apps, games, and agents.",
+  path: "/questions",
+});
 
 const PAGE_SIZE = 15;
 

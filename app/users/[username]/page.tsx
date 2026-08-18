@@ -4,8 +4,42 @@ import { createClient } from "@/lib/supabase/server";
 import { avatarColor } from "@/components/UserSignature";
 import { timeAgo, slugify } from "@/lib/format";
 import type { Profile } from "@/lib/types";
+import JsonLd from "@/components/JsonLd";
+import { absoluteUrl, buildMetadata, excerpt, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { username: string };
+}) {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select("username, about_me, reputation")
+    .eq("username", params.username)
+    .single();
+
+  if (!data) {
+    return buildMetadata({
+      title: "User not found",
+      description: "This user could not be found on Prompt Overflow.",
+      path: "/users",
+      noindex: true,
+    });
+  }
+
+  const about = excerpt((data as { about_me: string }).about_me);
+  return buildMetadata({
+    title: (data as { username: string }).username,
+    description:
+      about ||
+      `${(data as { username: string }).username} shares AI prompts on Prompt Overflow with ${(data as { reputation: number }).reputation} reputation.`,
+    path: `/users/${(data as { username: string }).username}`,
+    type: "profile",
+  });
+}
 
 type ProfileQuestion = {
   id: number;
@@ -71,8 +105,39 @@ export default async function UserProfilePage({
   const questionCount = questionCountRes.count ?? 0;
   const answerCount = answerCountRes.count ?? 0;
 
+  const profileJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    dateCreated: user.created_at,
+    dateModified: user.last_seen_at ?? user.created_at,
+    mainEntity: {
+      "@type": "Person",
+      name: user.username,
+      identifier: user.username,
+      url: absoluteUrl(`/users/${user.username}`),
+      description: user.about_me || undefined,
+      ...(user.website_url ? { sameAs: [user.website_url] } : {}),
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: SITE_NAME, item: absoluteUrl("/") },
+      { "@type": "ListItem", position: 2, name: "Users", item: absoluteUrl("/users") },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: user.username,
+        item: absoluteUrl(`/users/${user.username}`),
+      },
+    ],
+  };
+
   return (
     <div className="main-content" style={{ width: "100%", borderRight: "none" }}>
+      <JsonLd data={[profileJsonLd, breadcrumbJsonLd]} />
       <div className="profile-header">
         <div
           className="user-gravatar"

@@ -1,6 +1,14 @@
 import Link from "next/link";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "About",
+  description:
+    "Prompt Overflow is a community Q&A site for sharing the exact AI prompts behind the websites, apps, and ideas you build. Learn how it works and how AI agents can read every prompt over MCP.",
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

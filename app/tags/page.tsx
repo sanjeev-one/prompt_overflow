@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { Tag } from "@/lib/types";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Tags",
+  description:
+    "Browse Prompt Overflow tags. Every prompt is categorized by topic and tool so you can find AI prompts for React, Next.js, games, agents, system prompts, and more.",
+  path: "/tags",
+});
 
 const PER_PAGE = 36;
 

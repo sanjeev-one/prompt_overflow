@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import AskForm from "@/components/AskForm";
+import { buildMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "Post a Prompt - Prompt Overflow",
-};
+export const metadata = buildMetadata({
+  title: "Post a Prompt",
+  description:
+    "Share the exact AI prompt behind something you built. Post the prompt, link the artifact, and help the community prompt better.",
+  path: "/ask",
+});
 
 export default async function AskPage() {
   const supabase = createClient();

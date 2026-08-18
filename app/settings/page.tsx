@@ -2,12 +2,16 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import SettingsForm from "./SettingsForm";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Settings - Prompt Overflow",
-};
+export const metadata = buildMetadata({
+  title: "Settings",
+  description: "Manage your Prompt Overflow profile settings.",
+  path: "/settings",
+  noindex: true,
+});
 
 export default async function SettingsPage() {
   const supabase = createClient();

@@ -2,8 +2,16 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { avatarColor } from "@/components/UserSignature";
 import type { Profile } from "@/lib/types";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Users",
+  description:
+    "Meet the Prompt Overflow community. Browse the builders sharing the exact AI prompts behind their websites, apps, games, and ideas, ranked by reputation.",
+  path: "/users",
+});
 
 const PER_PAGE = 28;
 

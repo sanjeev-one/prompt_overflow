@@ -8,9 +8,89 @@ import UserSignature from "@/components/UserSignature";
 import VoteCell from "@/components/VoteCell";
 import AnswerForm from "@/components/AnswerForm";
 import Comments from "@/components/Comments";
+import JsonLd from "@/components/JsonLd";
 import { CopyPromptButton, ShareLink } from "./widgets";
+import {
+  SITE_URL,
+  SITE_NAME,
+  absoluteUrl,
+  buildMetadata,
+  excerpt,
+  toPlainText,
+} from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+type QAQuestion = Pick<
+  Question,
+  | "id"
+  | "title"
+  | "body"
+  | "prompt"
+  | "created_at"
+  | "updated_at"
+  | "last_activity_at"
+  | "score"
+  | "answer_count"
+> & {
+  profiles?: { username: string } | null;
+  question_tags?: { tags: { name: string } }[];
+};
+
+async function loadQuestionForMeta(id: number): Promise<QAQuestion | null> {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("questions")
+    .select(
+      "id, title, body, prompt, created_at, updated_at, last_activity_at, score, answer_count, profiles(username), question_tags(tags(name))"
+    )
+    .eq("id", id)
+    .single();
+  return (data as unknown as QAQuestion) ?? null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string; slug?: string[] };
+}) {
+  const id = Number(params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return buildMetadata({
+      title: "Question not found",
+      description: "This prompt could not be found on Prompt Overflow.",
+      path: "/questions",
+      noindex: true,
+    });
+  }
+
+  const question = await loadQuestionForMeta(id);
+  if (!question) {
+    return buildMetadata({
+      title: "Question not found",
+      description: "This prompt could not be found on Prompt Overflow.",
+      path: "/questions",
+      noindex: true,
+    });
+  }
+
+  const slug = slugify(question.title);
+  const canonicalPath = `/questions/${question.id}/${slug}`;
+  const tagNames = (question.question_tags ?? []).map((qt) => qt.tags?.name).filter(Boolean) as string[];
+  const description =
+    excerpt(question.body) ||
+    excerpt(question.prompt) ||
+    `A prompt shared on ${SITE_NAME}.`;
+
+  return buildMetadata({
+    title: question.title,
+    description,
+    path: canonicalPath,
+    image: `/questions/${question.id}/opengraph-image`,
+    keywords: tagNames,
+    type: "article",
+  });
+}
 
 type VoteRow = {
   post_type: "question" | "answer";
@@ -121,8 +201,87 @@ export default async function QuestionPage({
   const questionUrl = `/questions/${question.id}/${slugify(question.title)}`;
   const answerCount = answers.length;
 
+  // ---- Structured data (schema.org QAPage + BreadcrumbList) ----
+  const canonicalUrl = absoluteUrl(questionUrl);
+  const questionAuthor = question.profiles?.username
+    ? {
+        "@type": "Person" as const,
+        name: question.profiles.username,
+        url: absoluteUrl(`/users/${question.profiles.username}`),
+      }
+    : undefined;
+
+  const answerToJsonLd = (answer: Answer) => ({
+    "@type": "Answer",
+    text: toPlainText(answer.body).slice(0, 2000),
+    url: `${canonicalUrl}#answer-${answer.id}`,
+    upvoteCount: Math.max(0, answer.score),
+    dateCreated: answer.created_at,
+    author: answer.profiles?.username
+      ? {
+          "@type": "Person",
+          name: answer.profiles.username,
+          url: absoluteUrl(`/users/${answer.profiles.username}`),
+        }
+      : undefined,
+  });
+
+  const acceptedAnswer = answers.find((a) => a.is_accepted);
+  const suggestedAnswers = answers.filter((a) => !a.is_accepted);
+  const questionText =
+    toPlainText(question.body) +
+    (question.prompt ? `\n\nPrompt:\n${question.prompt}` : "");
+
+  const qaPageJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "QAPage",
+    mainEntity: {
+      "@type": "Question",
+      name: question.title,
+      text: questionText.slice(0, 5000),
+      answerCount,
+      upvoteCount: Math.max(0, question.score),
+      dateCreated: question.created_at,
+      dateModified: question.last_activity_at ?? question.updated_at,
+      url: canonicalUrl,
+      author: questionAuthor,
+      ...(acceptedAnswer
+        ? { acceptedAnswer: answerToJsonLd(acceptedAnswer) }
+        : {}),
+      ...(suggestedAnswers.length
+        ? { suggestedAnswer: suggestedAnswers.map(answerToJsonLd) }
+        : {}),
+    },
+  };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: SITE_NAME,
+        item: SITE_URL,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Prompts",
+        item: absoluteUrl("/questions"),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: question.title,
+        item: canonicalUrl,
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={[qaPageJsonLd, breadcrumbJsonLd]} />
       <div className="main-content">
         <div className="question-header">
           <h1>

@@ -2,8 +2,26 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import QuestionSummary from "@/components/QuestionSummary";
 import type { Question } from "@/lib/types";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: { q?: string };
+}) {
+  const q = (searchParams.q ?? "").trim();
+  return buildMetadata({
+    title: q ? `Search results for "${q}"` : "Search",
+    description: q
+      ? `Prompts on Prompt Overflow matching "${q}". Search proven AI prompts by keyword, phrase, or technique.`
+      : "Search Prompt Overflow for proven AI prompts by keyword, phrase, or technique.",
+    path: q ? `/search?q=${encodeURIComponent(q)}` : "/search",
+    // Query result pages should not be indexed individually.
+    noindex: true,
+  });
+}
 
 const PAGE_SIZE = 15;
 

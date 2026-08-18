@@ -2,8 +2,16 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import QuestionSummary from "@/components/QuestionSummary";
 import type { Question, Tag } from "@/lib/types";
+import { buildMetadata, SITE_TAGLINE, SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: `${SITE_NAME} — ${SITE_TAGLINE}`,
+  description:
+    "Discover the top AI prompts shared by builders. Prompt Overflow is a community Q&A site where you can browse, vote on, and reuse the exact prompts that produced real websites, apps, games, and agents.",
+  path: "/",
+});
 
 const PAGE_SIZE = 15;
 

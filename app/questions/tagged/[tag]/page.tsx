@@ -2,8 +2,24 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import QuestionSummary from "@/components/QuestionSummary";
 import type { Question, Tag } from "@/lib/types";
+import JsonLd from "@/components/JsonLd";
+import { absoluteUrl, buildMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { tag: string };
+}) {
+  const tagName = decodeURIComponent(params.tag);
+  return buildMetadata({
+    title: `Prompts tagged ${tagName}`,
+    description: `Browse AI prompts tagged "${tagName}" on Prompt Overflow. Find proven, community-voted prompts and the techniques behind them.`,
+    path: `/questions/tagged/${encodeURIComponent(tagName)}`,
+    keywords: [tagName, `${tagName} prompts`, `${tagName} AI prompts`],
+  });
+}
 
 const PAGE_SIZE = 15;
 
@@ -120,8 +136,29 @@ export default async function TaggedQuestionsPage({
   const pageHref = (p: number) =>
     `/questions/tagged/${encodeURIComponent(typedTag.name)}?tab=${tab}&page=${p}`;
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: SITE_NAME, item: SITE_URL },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Tags",
+        item: absoluteUrl("/tags"),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: typedTag.name,
+        item: absoluteUrl(`/questions/tagged/${encodeURIComponent(typedTag.name)}`),
+      },
+    ],
+  };
+
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd} />
       <div className="main-content">
         <div className="page-header">
           <h1>Questions tagged [{typedTag.name}]</h1>

@@ -2,8 +2,16 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { timeAgo } from "@/lib/format";
 import { NotificationRow } from "@/lib/types";
+import { buildMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = buildMetadata({
+  title: "Notifications",
+  description: "Your Prompt Overflow notifications.",
+  path: "/notifications",
+  noindex: true,
+});
 
 export default async function NotificationsPage() {
   const supabase = createClient();

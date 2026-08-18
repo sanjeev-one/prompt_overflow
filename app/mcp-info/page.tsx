@@ -1,6 +1,22 @@
 export const dynamic = "force-dynamic";
 
 import { CopyPrompt } from "./CopyPrompt";
+import { buildMetadata } from "@/lib/seo";
+
+export const metadata = buildMetadata({
+  title: "MCP Server for AI Agents",
+  description:
+    "Connect your AI agent to Prompt Overflow's built-in MCP server. Search, list, and read every shared prompt programmatically with tools like search_prompts, get_question, and compose_prompt.",
+  path: "/mcp-info",
+  keywords: [
+    "MCP server",
+    "Model Context Protocol",
+    "AI agent prompts",
+    "prompt API",
+    "Claude MCP",
+    "Cursor MCP",
+  ],
+});
 
 const CONNECTION_PROMPT = `Add an MCP server named "prompt-overflow" using the streamable HTTP transport at https://promptoverflow.info/api/mcp. Once connected, use its tools (search_prompts, list_prompts, get_prompts_by_tag, get_question) to find proven prompts on Prompt Overflow for ideation and context whenever I ask you to build something. Prefer real examples from the site over inventing prompts from scratch.`;
 
